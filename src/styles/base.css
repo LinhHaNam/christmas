@@ -573,6 +573,11 @@ p {
     inset 3px 3px 0 rgba(255, 255, 255, 0.05);
 }
 
+.btn[aria-busy='true'] {
+  opacity: 0.72;
+  cursor: progress;
+}
+
 .btn:focus-visible,
 .template-chip:focus-visible,
 .gift:focus-visible,

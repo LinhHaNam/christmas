@@ -311,7 +311,7 @@ function candyCaneSvg() {
   `;
 }
 
-export function initBackdrop({ burst, floatText, audio, palettes }) {
+export function initBackdrop({ burst, floatText, audio, palettes, onCabinActivate }) {
   const hills = document.getElementById('hills');
   const village = document.getElementById('village');
   const cabin = document.getElementById('cabin');
@@ -356,6 +356,7 @@ export function initBackdrop({ burst, floatText, audio, palettes }) {
     audio.sfx('bell');
     cabin.classList.add('is-happy');
     window.setTimeout(() => cabin.classList.remove('is-happy'), 700);
+    onCabinActivate?.(event);
   };
 
   const activateSnowman = () => {

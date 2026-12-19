@@ -111,6 +111,7 @@ export function initWishes({ audio, burst, floatText, toast, palettes, wishStars
   let cancelTyping = null;
   let activeTemplate = null;
   let sentTimer = null;
+  let sending = false;
 
   const persist = debounce(() => saveJson(STORAGE_KEY, state), 300);
 
@@ -202,24 +203,54 @@ export function initWishes({ audio, burst, floatText, toast, palettes, wishStars
 
   applyStateToForm();
 
-  form.addEventListener('submit', (event) => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (sending) return;
     readForm();
     persist();
     const composed = composeMessage(state);
     showMessage(composed, true);
     audio.sfx('success');
 
-    /* Every sent wish becomes its own star in the sky, holding a letter. */
-    const star = wishStars?.addWish({
-      recipient: state.recipient.trim() || 'Friend',
-      sender: state.sender.trim() || 'Santa',
-      message: composed.body,
-      theme: state.theme,
-    });
+    wish.classList.remove('is-sent');
+    void wish.offsetWidth;
+    wish.classList.add('is-sent');
+    clearTimeout(sentTimer);
+    sentTimer = window.setTimeout(() => wish.classList.remove('is-sent'), 850);
+
+    /*
+     * The wish is saved first: into wishes.json through the JSON DB when the
+     * site runs on the bundled Node server, otherwise as a local star.
+     */
+    sending = true;
+    sendButton.disabled = true;
+    sendButton.setAttribute('aria-busy', 'true');
+    let result = null;
+    try {
+      result = (await wishStars?.submitWish({
+        recipient: state.recipient.trim() || 'Friend',
+        sender: state.sender.trim() || 'Santa',
+        message: composed.body,
+        theme: state.theme,
+      })) ?? null;
+    } catch {
+      result = null;
+    } finally {
+      sending = false;
+      sendButton.disabled = false;
+      sendButton.removeAttribute('aria-busy');
+    }
 
     const rect = burstAt(sendButton, 26);
     floatText(rect.left + rect.width / 2, rect.top - 8, 'WISH SENT!', '#ffcf5c');
+
+    if (result?.status === 'rate-limited') {
+      toast('TOO MANY WISHES ✦ PLEASE WAIT A MOMENT AND TRY AGAIN', 3400);
+      return;
+    }
+
+    /* Every sent wish becomes its own star in the sky, holding a letter. */
+    const star = result?.star ?? null;
     if (star) {
       burst(star.x, star.y, {
         count: 28,
@@ -230,16 +261,16 @@ export function initWishes({ audio, burst, floatText, toast, palettes, wishStars
       });
       floatText(star.x, Math.max(46, star.y - 28), 'A NEW STAR!', '#ffcf5c');
     }
-    toast(
-      star ? 'YOUR WISH IS NOW A STAR ✦ TAP IT TO READ THE LETTER' : 'YOUR WISH IS ON ITS WAY ✦',
-      star ? 3400 : 2400,
-    );
 
-    wish.classList.remove('is-sent');
-    void wish.offsetWidth;
-    wish.classList.add('is-sent');
-    clearTimeout(sentTimer);
-    sentTimer = window.setTimeout(() => wish.classList.remove('is-sent'), 850);
+    if (result?.status === 'shared') {
+      toast('YOUR WISH WAS SAVED TO wishes.json ✦ EVERYONE CAN SEE IT NOW', 3600);
+    } else if (result?.status === 'local-fallback') {
+      toast('WISH DB BUSY ✦ SAVED ON THIS DEVICE ONLY', 3400);
+    } else if (star) {
+      toast('YOUR WISH IS NOW A STAR ✦ TAP IT TO READ THE LETTER', 3400);
+    } else {
+      toast('YOUR WISH IS ON ITS WAY ✦', 2400);
+    }
   });
 
   recipientInput.addEventListener('input', () => {

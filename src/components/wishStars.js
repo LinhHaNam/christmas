@@ -1,10 +1,18 @@
-import { THEMES } from '../data/greetings.js';
 import { loadJson, saveJson } from '../core/utils.js';
+import {
+  contentSignature,
+  createWishId,
+  normalizeWish,
+  normalizeWishList,
+  signatureOfList,
+} from '../core/wishModel.js';
 
 const STORAGE_KEY = 'pixel-christmas-wish-stars.v1';
 const SHARED_FILE = 'wishes.json';
+const API_FILE = 'api/wishes';
 const MAX_STARS = 20;
 const DENSE_STARS = 14;
+const REFRESH_MS = 30000;
 
 /* Pixel star drawn on a 16×16 grid (a single path keeps the markup light). */
 const STAR_PATH =
@@ -44,82 +52,6 @@ function hash(a, b, c = 0) {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
-}
-
-let idCounter = 0;
-function createId() {
-  idCounter += 1;
-  return `star-${Date.now().toString(36)}-${idCounter.toString(36)}-${Math.floor(Math.random() * 46656).toString(36)}`;
-}
-
-function cleanName(value, fallback) {
-  if (typeof value !== 'string') return fallback;
-  const cleaned = value.replace(/\s+/g, ' ').trim().slice(0, 24);
-  return cleaned || fallback;
-}
-
-function toTimestamp(value) {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) && value > 0 ? value : Date.now();
-  }
-  if (typeof value === 'string') {
-    const parsed = Date.parse(value);
-    if (Number.isFinite(parsed) && parsed > 0) return parsed;
-  }
-  return Date.now();
-}
-
-export function normalizeWish(raw, fallbackId = createId()) {
-  if (!raw || typeof raw !== 'object') return null;
-  const message =
-    typeof raw.message === 'string'
-      ? raw.message.replace(/\r\n/g, '\n').trim().slice(0, 240)
-      : '';
-  if (!message) return null;
-  return {
-    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim().slice(0, 60) : fallbackId,
-    recipient: cleanName(raw.recipient, 'Friend'),
-    sender: cleanName(raw.sender, 'Santa'),
-    message,
-    theme: THEMES.includes(raw.theme) ? raw.theme : 'cozy',
-    createdAt: toTimestamp(raw.createdAt),
-  };
-}
-
-/* Same recipient, sender, words, theme and timestamp means the same wish. */
-function contentSignature(wish) {
-  return JSON.stringify([wish.recipient, wish.sender, wish.message, wish.theme, wish.createdAt]);
-}
-
-function signatureOfList(list) {
-  return list.map((wish) => `${wish.id}#${contentSignature(wish)}`).join('|');
-}
-
-/*
- * Cleans a raw JSON array: drops invalid entries and duplicate content, gives
- * every wish a unique id. Used for both `wishes.json` and localStorage.
- */
-function normalizeWishList(rawList, prefix) {
-  const seenIds = new Set();
-  const seenContent = new Set();
-  const list = [];
-  rawList.forEach((raw, index) => {
-    const wish = normalizeWish(raw, `${prefix}-${index + 1}`);
-    if (!wish) return;
-    let id = wish.id;
-    let bump = 1;
-    while (seenIds.has(id)) {
-      id = `${prefix}-${index + 1}-${bump}`;
-      bump += 1;
-    }
-    seenIds.add(id);
-    const entry = { ...wish, id };
-    const content = contentSignature(entry);
-    if (seenContent.has(content)) return;
-    seenContent.add(content);
-    list.push(entry);
-  });
-  return list;
 }
 
 /* Shared wishes are inlined into the page at build/dev time by vite.config.js. */
@@ -298,10 +230,11 @@ export function initWishStars({ stage, layer, burst, audio, palettes, toast }) {
   const buttons = new Map();
   let lastTriggerId = null;
   let queued = false;
+  let dbAvailable = false;
 
   /*
    * Two lists feed the sky:
-   *   • sharedWishes — public letters from wishes.json, shown to every visitor;
+   *   • sharedWishes — public letters from wishes.json (or its API), shown to every visitor;
    *   • localWishes  — letters this browser sent (localStorage).
    * Shared stars come first and are never pushed out by local ones.
    */
@@ -323,6 +256,34 @@ export function initWishStars({ stage, layer, burst, audio, palettes, toast }) {
 
   function visibleWishes() {
     return [...sharedWishes, ...visibleLocalWishes()];
+  }
+
+  /* Swaps in a fresh public list (from wishes.json or the JSON DB API). */
+  function setSharedWishes(rawList) {
+    if (!Array.isArray(rawList)) return false;
+    const next = normalizeWishList(rawList, 'shared').slice(-MAX_STARS);
+    if (signatureOfList(next) === signatureOfList(sharedWishes)) return false;
+    sharedWishes = next;
+    renderAll();
+    scheduleLayout();
+    return true;
+  }
+
+  function flashNewStar(button) {
+    if (!button) return;
+    button.classList.remove('is-new');
+    void button.offsetWidth;
+    button.classList.add('is-new');
+    window.setTimeout(() => button.classList.remove('is-new'), 1200);
+  }
+
+  function starCenter(button) {
+    const rect = button.getBoundingClientRect();
+    return {
+      element: button,
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    };
   }
 
   function createButton(wish, index) {
@@ -440,7 +401,7 @@ export function initWishStars({ stage, layer, burst, audio, palettes, toast }) {
   function addWish(input) {
     const capacity = Math.max(0, MAX_STARS - sharedWishes.length);
     if (!capacity) return null;
-    const wish = normalizeWish({ ...input, id: createId(), createdAt: Date.now() });
+    const wish = normalizeWish({ ...input, id: createWishId(), createdAt: Date.now() });
     if (!wish) return null;
 
     const before = visibleLocalWishes();
@@ -467,17 +428,64 @@ export function initWishStars({ stage, layer, burst, audio, palettes, toast }) {
     updateMeta();
     layoutStars();
 
-    button.classList.remove('is-new');
-    void button.offsetWidth;
-    button.classList.add('is-new');
-    window.setTimeout(() => button.classList.remove('is-new'), 1200);
+    flashNewStar(button);
+    return starCenter(button);
+  }
 
-    const rect = button.getBoundingClientRect();
-    return {
-      element: button,
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
-    };
+  /*
+   * Saves one submitted wish.
+   *
+   * • JSON DB mode (the bundled Node server, detected through the
+   *   X-Wish-DB header on wishes.json): POST api/wishes appends the wish
+   *   straight into wishes.json, so every visitor sees it.
+   * • Static mode (GitHub Pages, file://, preview): the wish becomes a local
+   *   star in localStorage, exactly as before.
+   */
+  async function submitWish(input) {
+    let serverFailed = false;
+
+    if (dbAvailable && typeof fetch === 'function') {
+      serverFailed = true;
+      try {
+        const response = await fetch(new URL(API_FILE, document.baseURI).href, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            recipient: input.recipient,
+            sender: input.sender,
+            message: input.message,
+            theme: input.theme,
+          }),
+        });
+        if (response.status === 429) {
+          return { status: 'rate-limited', star: null };
+        }
+        if (response.ok) {
+          const payload = await response.json().catch(() => null);
+          const saved = normalizeWish(payload?.wish ?? null);
+          if (saved) {
+            if (Array.isArray(payload.wishes)) {
+              setSharedWishes(payload.wishes);
+            } else if (!sharedWishes.some((wish) => wish.id === saved.id)) {
+              setSharedWishes([...sharedWishes, saved]);
+            }
+            const button = buttons.get(saved.id) ?? null;
+            if (button) {
+              flashNewStar(button);
+              return { status: 'shared', star: starCenter(button), wish: saved };
+            }
+          }
+        } else if (response.status >= 500) {
+          dbAvailable = false;
+        }
+      } catch {
+        dbAvailable = false;
+      }
+    }
+
+    const added = addWish(input);
+    if (!added) return { status: 'full', star: null };
+    return { status: serverFailed ? 'local-fallback' : 'local', star: added };
   }
 
   /* Download every visible star as wishes.json so it can be published. */
@@ -508,33 +516,51 @@ export function initWishStars({ stage, layer, burst, audio, palettes, toast }) {
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     audio.sfx('success');
-    toast?.('WISHES.JSON DOWNLOADED ✦ REPLACE wishes.json & PUBLISH', 3600);
+    toast?.(
+      dbAvailable
+        ? 'WISHES.JSON DOWNLOADED ✦ BACKUP OF THE WISH DB'
+        : 'WISHES.JSON DOWNLOADED ✦ REPLACE wishes.json & PUBLISH',
+      3600,
+    );
   }
 
   /* ---------- first paint ---------- */
   renderAll();
   scheduleLayout();
 
-  /* ---------- live refresh from wishes.json (http/https only) ---------- */
-  if (
-    (location.protocol === 'http:' || location.protocol === 'https:') &&
-    typeof fetch === 'function'
-  ) {
-    const sharedUrl = new URL(SHARED_FILE, document.baseURI).href;
-    fetch(sharedUrl, { cache: 'no-store' })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (!Array.isArray(data)) return;
-        const next = normalizeWishList(data, 'shared').slice(-MAX_STARS);
-        if (signatureOfList(next) === signatureOfList(sharedWishes)) return;
-        sharedWishes = next;
-        renderAll();
-        scheduleLayout();
-      })
-      .catch(() => {
-        /* offline or single-file mode: the inlined wishes remain */
+  /* ---------- live refresh from wishes.json / the JSON DB (http/https only) ---------- */
+  async function refreshSharedWishes() {
+    if (
+      (location.protocol !== 'http:' && location.protocol !== 'https:') ||
+      typeof fetch !== 'function'
+    ) {
+      return;
+    }
+    try {
+      const response = await fetch(new URL(SHARED_FILE, document.baseURI).href, {
+        cache: 'no-store',
       });
+      if (!response.ok) return;
+      /*
+       * The bundled Node server answers wishes.json straight from the JSON
+       * DB and marks it writable with this header. Static hosts (GitHub Pages,
+       * vite preview) do not send it, so the form stays in local-star mode.
+       */
+      dbAvailable = response.headers.get('x-wish-db') === '1';
+      const data = await response.json();
+      if (Array.isArray(data)) setSharedWishes(data);
+    } catch {
+      /* offline or single-file mode: the inlined wishes remain */
+    }
   }
+
+  refreshSharedWishes();
+  window.setInterval(() => {
+    if (document.visibilityState !== 'hidden') refreshSharedWishes();
+  }, REFRESH_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshSharedWishes();
+  });
 
   /* ---------- events ---------- */
   closeButton?.addEventListener('click', closeLetter);
@@ -564,6 +590,8 @@ export function initWishStars({ stage, layer, burst, audio, palettes, toast }) {
 
   return {
     addWish,
+    submitWish,
     count: () => visibleWishes().length,
+    isSharedDb: () => dbAvailable,
   };
 }

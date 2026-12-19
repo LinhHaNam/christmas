@@ -360,17 +360,25 @@
     display: none;
   }
 
+  /* Mobile: cabin and snowman sit in front of the tree so every tap lands;
+     presents stay in front of the cabin. */
   .cabin {
-    left: -12px;
-    bottom: 11%;
-    width: 124px;
-    opacity: 0.88;
+    left: -6px;
+    bottom: 8%;
+    width: clamp(104px, 30vw, 124px);
+    opacity: 1;
+    z-index: 5;
   }
 
   .snowman {
     right: 0.5%;
     bottom: 13%;
     width: 48px;
+    z-index: 5;
+  }
+
+  .gifts {
+    z-index: 6;
   }
 
   .gift {

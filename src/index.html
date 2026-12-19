@@ -75,13 +75,13 @@
         </div>
       </header>
 
-      <main class="world">
+      <main class="world is-wish-hidden" id="world">
         <section class="stage" id="stage" aria-label="Interactive pixel Christmas scene">
           <div class="stage__aura" aria-hidden="true"></div>
 
           <div class="hills" id="hills" aria-hidden="true"></div>
           <div class="village" id="village" aria-hidden="true"></div>
-          <div class="cabin" id="cabin" role="button" tabindex="0" aria-label="Visit the cozy cabin"></div>
+          <div class="cabin" id="cabin" role="button" tabindex="0" aria-label="Cozy cabin — press 3 times to open the wish terminal" aria-expanded="false" title="Psst… click the cabin 3 times to open the wish terminal"></div>
           <div class="snowman" id="snowman" role="button" tabindex="0" aria-label="Say hello to the snowman"></div>
 
           <div class="tree" id="tree" role="group" aria-label="Christmas tree"></div>
@@ -98,11 +98,11 @@
           <div class="deco deco--cane deco--cane-right" id="cane-right" role="button" tabindex="0" aria-label="A sweet candy cane"></div>
 
           <p class="stage__hint" aria-hidden="true">
-            <span class="stage__hint-key">CLICK</span> THE TREE · OPEN THE GIFTS · TOUCH THE STAR
+            <span class="stage__hint-key">CLICK</span> THE TREE · OPEN THE GIFTS · KNOCK THE CABIN 3×
           </p>
         </section>
 
-        <aside class="wish pixel-frame" id="wish" aria-labelledby="wish-title" data-theme="cozy">
+        <aside class="wish pixel-frame" id="wish" aria-labelledby="wish-title" data-theme="cozy" hidden>
           <div class="wish__inner">
             <header class="wish__head">
               <div class="wish__title-wrap">
@@ -244,7 +244,7 @@
                 class="btn btn--small"
                 id="btn-export-wishes"
                 type="button"
-                title="Download every star as wishes.json — replace the wishes.json file in the project and publish to share these wishes with all visitors"
+                title="Download every visible wish as wishes.json"
               >
                 <span class="btn__glyph" aria-hidden="true">⤓</span>
                 <span>EXPORT JSON</span>

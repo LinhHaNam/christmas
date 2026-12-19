@@ -21,6 +21,17 @@
   pointer-events: none;
 }
 
+/* No wish terminal in the layout: the scene takes the whole row. */
+.world.is-wish-hidden {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.world.is-wish-hidden .stage {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
 /* ---------- glow + distant landscape ---------- */
 
 .stage__aura {
@@ -92,6 +103,9 @@
   pointer-events: auto;
   filter: drop-shadow(6px 8px 0 rgba(2, 5, 18, 0.3));
   transition: transform 0.14s steps(2, end);
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .cabin:hover {
@@ -102,6 +116,24 @@
   width: 100%;
   height: auto;
   overflow: visible;
+}
+
+/* Little "3×" tag while the wish terminal is still a secret. */
+.world.is-wish-hidden .cabin::after {
+  content: '3×';
+  position: absolute;
+  top: -14px;
+  right: 10%;
+  padding: 5px 7px 4px;
+  font-family: var(--font-display);
+  font-size: 8px;
+  line-height: 1;
+  color: #2a1c0c;
+  background: var(--gold, #ffcf5c);
+  border: 2px solid #2a1c0c;
+  box-shadow: 3px 3px 0 rgba(2, 5, 18, 0.4);
+  pointer-events: none;
+  animation: cabinHintBlink 2.6s steps(1, end) infinite;
 }
 
 .cabin__smoke .smoke {
@@ -770,6 +802,18 @@
   }
   50% {
     transform: translateY(-3px);
+  }
+}
+
+@keyframes cabinHintBlink {
+  0%,
+  72%,
+  100% {
+    opacity: 1;
+  }
+  76%,
+  88% {
+    opacity: 0.45;
   }
 }
 

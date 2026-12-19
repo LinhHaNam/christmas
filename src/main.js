@@ -18,6 +18,7 @@ import { initGifts } from './components/gifts.js';
 import { initBackdrop } from './components/backdrop.js';
 import { initWishStars } from './components/wishStars.js';
 import { initWishes } from './components/wishes.js';
+import { initWishTerminal } from './components/wishTerminal.js';
 import { initCountdown } from './components/countdown.js';
 import { initControls } from './components/controls.js';
 
@@ -58,11 +59,27 @@ createTree({
   palettes: PALETTES,
 });
 
+/* Secret wish terminal: 3 clicks on the cabin open it, 1 more click hides it. */
+const terminal = initWishTerminal({
+  cabin: document.getElementById('cabin'),
+  world: document.querySelector('.world'),
+  wish: document.getElementById('wish'),
+  onOpenChange: (open) => {
+    toast(
+      open
+        ? 'WISH TERMINAL OPENED ✦ CLICK THE CABIN TO HIDE IT'
+        : 'WISH TERMINAL HIDDEN ✦ CLICK THE CABIN 3 TIMES TO OPEN IT',
+      2600,
+    );
+  },
+});
+
 initBackdrop({
   burst,
   floatText,
   audio,
   palettes: PALETTES,
+  onCabinActivate: (event) => terminal.knock(event),
 });
 
 initGifts({

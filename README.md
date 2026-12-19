@@ -6,17 +6,21 @@ own greeting into a typewriter RPG dialogue — with music, lights and snow you 
 control.
 
 Built with **Vite** and vanilla ES modules. No UI framework, no image assets, no
-tracking. Every pixel and every sound is generated locally; the only network
-request the page makes is reading its own `wishes.json` (the shared wish list)
-from the same site.
+tracking. Every pixel and every sound is generated locally. The page only talks
+to its own site: it reads `wishes.json` (the shared wish list) and — when the
+bundled zero-dependency Node server is running — posts new wishes to
+`/api/wishes`, which appends them straight into `wishes.json` like a tiny JSON
+database.
 
 ## Run it
 
 ```bash
 npm install
 npm run dev           # dev server with hot reload (http://localhost:5173)
+npm start             # build + run the JSON DB server (http://localhost:3000) — wishes save straight to wishes.json
+npm run server        # same server without rebuilding (serves dist/ + /api/wishes)
 npm run build         # builds dist/ AND refreshes the standalone index.html + pixel-christmas.html
-npm run preview       # serve the production build (http://localhost:4173)
+npm run preview       # serve the production build read-only (http://localhost:4173)
 npm run build:single  # only refresh the standalone root index.html + pixel-christmas.html
 ```
 
@@ -27,8 +31,9 @@ Requires Node 20.19+ (or 22.12+). Tested on Node 24.
 | I want to… | Do this | Open |
 | --- | --- | --- |
 | Just look at the site / send it to someone | nothing (already built) | `index.html` or `pixel-christmas.html` in the project root |
+| Run the live JSON wish database | `npm start` | `http://localhost:3000` |
 | Preview while developing | `npm run dev` | `http://localhost:5173` |
-| Publish for everyone | push to GitHub (see below) | `https://<user>.github.io/<repo>/` |
+| Publish for everyone (static) | push to GitHub (see below) | `https://<user>.github.io/<repo>/` |
 
 - The **root `index.html`** and its identical twin **`pixel-christmas.html`** are
   generated standalone files (~190 kB each) with the JavaScript, CSS and both
@@ -42,8 +47,64 @@ Requires Node 20.19+ (or 22.12+). Tested on Node 24.
 
 ## Share wishes with every visitor (`wishes.json`)
 
-`wishes.json` in the project root is the **public wish list** that every visitor
-sees as soon as the page opens. It starts with a welcome letter from Santa.
+`wishes.json` in the project root is the **wish database**: a plain JSON array
+that every visitor sees as stars in the sky, and that can grow by itself. It
+starts with a welcome letter from Santa.
+
+There are two ways the site works, and it picks the right one automatically:
+
+### A. Live JSON database — `npm start` (writes go straight into `wishes.json`)
+
+`npm start` builds the site and starts `server.js` (a tiny zero-dependency Node
+server) on `http://localhost:3000`:
+
+- It serves `dist/` and answers `GET /wishes.json` from the **root
+  `wishes.json`** with a `X-Wish-DB: 1` header. The page notices that header and
+  switches into database mode.
+- Pressing **Send Wishes** calls `POST /api/wishes`; the server validates the
+  fields, gives the wish a unique `id` + ISO `createdAt`, and **appends it
+  atomically** (temp file + rename) to `wishes.json` on disk.
+- The new star appears right away for the sender, and every other visitor gets
+  it on their next page load or on the automatic refresh (every 30 s while the
+  tab is visible, and when the tab becomes visible again).
+- `GET /api/wishes` returns the clean list with the same ISO-date shape as the
+  file. `GET /wishes.json` always reads the current file, so hand edits show up
+  without restarting.
+- If the API is unreachable or answers with a server error, the page falls back
+  to a local star and tells you: `WISH DB BUSY ✦ SAVED ON THIS DEVICE ONLY`.
+  If you hit the spam limit it says `TOO MANY WISHES ✦ PLEASE WAIT A MOMENT`.
+
+Server settings (environment variables):
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | `3000` | HTTP port |
+| `HOST` | `0.0.0.0` | Interface to bind |
+| `WISHES_FILE` | `./wishes.json` | Path of the JSON database (relative to the project) |
+| `WISHES_RATE_LIMIT` | `30` | Max `POST /api/wishes` per IP per window |
+| `WISHES_RATE_WINDOW_MS` | `60000` | Rate-limit window in milliseconds |
+
+Built-in protection: requests are limited to 8 KB, names to 24 characters
+(default `Friend` / `Santa`), messages are required and capped at 240 characters,
+themes must be `cozy`, `aurora`, `golden` or `peppermint` (anything else becomes
+`cozy`), unknown fields (like a forged `id`) are ignored, the file keeps the
+newest **500** wishes, and at most 20 stars are drawn in the sky. `EXPORT JSON`
+in database mode downloads a pretty-printed backup of the visible wishes.
+
+To share the live database with the world, run `npm start` on any Node host
+(Render, Railway, Fly.io, a VPS, a Raspberry Pi…) with your domain / HTTPS in
+front. `server.js` needs no database package — `wishes.json` **is** the
+database. Keep a backup of the file, and edit or delete entries in it whenever
+you want to moderate.
+
+> **GitHub Pages cannot do this part.** Pages only serves static files and
+> rejects `POST` requests, so on `https://<user>.github.io/<repo>/` the page
+> stays in static mode below. You can still open it, make wishes and export
+> them — they just cannot be written back to the repository from a browser.
+
+### B. Static hosting (GitHub Pages, `npm run preview`, standalone files)
+
+On a static host there is nowhere to write wishes, so:
 
 **Publish a wish you wrote on the site**
 
@@ -53,7 +114,8 @@ sees as soon as the page opens. It starts with a welcome letter from Santa.
    every star currently in your sky (shared + your own).
 3. Replace the `wishes.json` in the project root with the downloaded file, then
    commit and push (or upload it to your server).
-4. Every visitor now sees those stars on their next page load.
+4. Every visitor now sees those stars on their next page load (the page also
+   refreshes them automatically while open).
 
 **Edit by hand**
 
@@ -87,6 +149,8 @@ is not valid JSON). Each entry looks like:
   http/https. Editing `wishes.json` alone — for example directly on GitHub in
   branch-deploy mode, or on your own server — updates the shared stars for
   everyone on the next page load without rebuilding anything.
+- Only the bundled Node server marks `/wishes.json` as writable; GitHub Pages,
+  `vite preview`, `vite dev` and `file://` all stay in read-only/static mode.
 - Invalid entries (empty message, wrong types) are dropped, duplicates are
   removed, and a shared wish wins over an identical local copy so nobody sees the
   same wish twice after you publish it.
@@ -152,13 +216,20 @@ Notes:
 | Golden bell | Rings with a wiggle, gold sparkles, bell tone |
 | Gifts (5) | Open with a lid pop, reveal the prize and a random surprise message |
 | Wish stars | Open the letter that belongs to that wish (sender, recipient, message, date) |
-| Cabin | Windows flare, chimney puffs, warm sparkle burst |
+| Cabin | Windows flare, chimney puffs, warm sparkle burst — **click 3 times to open the secret wish terminal**; one click while it is open hides it again (look for the blinking `3×` tag) |
 | Snowman | Jiggles, cool-colored sparkles |
 | Candy canes | Sweet sparkles and a bell tone |
 | LED bulbs | Poke animation and sparkles |
 | Snowflakes / empty sky | Sparkle burst (louder burst when you hit a flake) |
 
 ### Wish terminal
+- **The terminal is a secret.** It is hidden when the page loads: the scene uses
+  the full width and no wish form is shown. Click/tap the cozy cabin **3 times**
+  (within 4 seconds; then the third click opens it) and the wish terminal
+  reveals itself with a toast. While it is open, **one click on the cabin hides
+  it again** (the toast says so, and the `3×` tag comes back). The cabin is a
+  real button: `Tab` to it and press `Enter`/`Space` three times to open, then
+  once more to hide; its `aria-expanded` and label follow the state.
 - **Recipient, sender and message** fields with a live 240-character counter.
 - **Four themes** — Cozy Red, Aurora, Golden, Peppermint — that repaint both the
   terminal frame and the dialogue box.
@@ -207,8 +278,9 @@ Notes:
   sleigh bells) via the Web Audio API.
 - **Volume** slider (0–100) for music and sound effects.
 - **Snow: ON / OFF** — fades the snowfall in and out.
-- **Export JSON** — downloads every visible star as `wishes.json` so you can
-  publish those wishes for every visitor (see above).
+- **Export JSON** — downloads every visible star as `wishes.json`: a backup of
+  the JSON database when running on `npm start`, or the file to publish in
+  static mode (see above).
 
 ## Accessibility & performance
 - Semantic landmarks (`header`, `main`, `aside`, `footer`), real `<button>`s, a
@@ -230,7 +302,11 @@ Notes:
 ```
 index.html                  generated standalone site (also serves Pages branch deploys)
 pixel-christmas.html        identical standalone copy for sharing (git-ignored)
-wishes.json                 public/shared wish list shown to every visitor
+wishes.json                 the JSON wish database (shared list; written by server.js)
+server.js                   tiny Node static + JSON DB server (`npm start`, port 3000)
+server/
+  wishStore.js              read / clean / validate / atomic-write wishes.json
+  wishApi.js                GET + POST /api/wishes with size + rate limits
 vite.config.js              relative base for Pages + inlines wishes.json + single-file build
 .github/workflows/deploy.yml  build & deploy dist/ to GitHub Pages (Actions mode)
 src/
@@ -242,11 +318,13 @@ src/
     tree.js                 procedural tree SVG + interactions
     backdrop.js             hills, village, cabin, snowman, candy canes
     gifts.js                gift SVGs + surprise dialog
-    wishStars.js            wish stars in the sky + the letter dialog
+    wishTerminal.js         hidden terminal: 3 cabin knocks open, 1 hides
+    wishStars.js            wish stars in the sky + the letter dialog + API submit
     wishes.js               wish form, dialogue typewriter, persistence
     controls.js             lights / pattern / music / volume / snow HUD
     countdown.js            live countdown to Christmas
   core/
+    wishModel.js            shared wish validation, cleaning, ids, signatures
     audio.js                Web Audio synth, music scheduler, SFX
     snow.js                 snow + sparkle particle canvas
     utils.js                seeded RNG, debounce, typewriter, storage, helpers
@@ -264,6 +342,15 @@ Fonts are bundled locally from `@fontsource/press-start-2p` and
 `@fontsource/vt323`; the project works offline once installed.
 
 ## Notes
+- **GitHub Pages is static**: it cannot accept `POST /api/wishes`, so wishes
+  sent there stay on the visitor's device + `EXPORT JSON`. For wishes that save
+  straight into `wishes.json` for everyone, run `npm start` on a Node host (the
+  same build also works on Pages for read-only browsing).
+- The JSON database has no login (anyone can send a wish through the form, just
+  like any guestbook): keep the rate limit sensible, and edit `wishes.json` to
+  remove anything you do not want to keep. When running behind a reverse proxy,
+  all requests may appear to come from the proxy IP; adjust `WISHES_RATE_LIMIT`
+  or the proxy headers if you need per-visitor limits.
 - "Jingle Bells" (James Lord Pierpont, 1857) is in the public domain. All sound is
   synthesized at runtime with oscillators and generated noise — there are no audio
   files to license.

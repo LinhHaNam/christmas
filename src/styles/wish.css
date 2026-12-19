@@ -16,6 +16,15 @@
   pointer-events: auto;
 }
 
+/* Hidden by default; three knocks on the cabin reveal it. */
+.wish[hidden] {
+  display: none;
+}
+
+.wish.is-revealing {
+  animation: wishReveal 0.32s steps(4, end);
+}
+
 .wish[data-theme='aurora'] {
   --dlg-accent: #8fd8ff;
   --dlg-accent-2: #46d18a;
@@ -467,5 +476,16 @@
   }
   50% {
     transform: translateY(3px);
+  }
+}
+
+@keyframes wishReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
