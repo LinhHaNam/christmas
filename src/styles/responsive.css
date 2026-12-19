@@ -1,0 +1,910 @@
+/* ============================================================
+   Pixel Christmas Wonderland — responsive + reduced motion
+   ============================================================ */
+
+@media (max-width: 1280px) {
+  .world {
+    grid-template-columns: minmax(0, 1fr) 372px;
+  }
+
+  .wish__inner {
+    padding: 12px 12px 14px;
+  }
+
+  .wish__mid {
+    grid-template-columns: 108px minmax(0, 1fr);
+  }
+
+  .brand__title {
+    font-size: clamp(20px, 3vw, 38px);
+  }
+}
+
+@media (max-width: 1120px) {
+  .world {
+    grid-template-columns: minmax(0, 1fr) 352px;
+    gap: 18px;
+  }
+
+  .brand__title {
+    font-size: clamp(19px, 2.9vw, 32px);
+  }
+
+  .brand__tagline {
+    font-size: 17px;
+  }
+
+  .countdown {
+    width: 360px;
+  }
+
+  .wish__mid {
+    grid-template-columns: 100px minmax(0, 1fr);
+  }
+
+  .template-chip {
+    padding: 5px;
+    font-size: 5px;
+  }
+
+  .wish__actions .btn {
+    font-size: 6px;
+  }
+
+  .hud__made {
+    font-size: 6px;
+  }
+}
+
+@media (max-width: 980px) {
+  .topbar {
+    align-items: center;
+  }
+
+  .brand__title {
+    font-size: clamp(20px, 3vw, 28px);
+  }
+
+  .world {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-bottom: 0;
+  }
+
+  .stage {
+    min-height: clamp(480px, 64vh, 640px);
+  }
+
+  .wish {
+    width: min(720px, 100%);
+    margin: 0 auto;
+    align-self: stretch;
+  }
+
+  .wish__mid {
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+
+  .template-chip {
+    padding: 5px 7px;
+    font-size: 6px;
+  }
+
+  .wish__actions .btn {
+    font-size: 7px;
+  }
+
+  .village {
+    width: clamp(130px, 19%, 190px);
+    right: 9%;
+  }
+
+  .cabin {
+    width: clamp(170px, 25%, 240px);
+  }
+
+  .snowman {
+    width: clamp(62px, 9%, 92px);
+  }
+
+  .wish-stars {
+    --wish-star-size: 40px;
+    --wish-star-art: 26px;
+  }
+}
+
+@media (max-width: 860px) {
+  .led-bar {
+    height: 72px;
+    margin-top: 2px;
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 0 16px;
+  }
+
+  .brand {
+    max-width: 100%;
+  }
+
+  .brand__kicker {
+    margin-bottom: 9px;
+    font-size: 6px;
+    letter-spacing: 2px;
+  }
+
+  .brand__title {
+    font-size: clamp(18px, 4.9vw, 29px);
+    letter-spacing: 1.5px;
+  }
+
+  .brand__wonder {
+    margin-top: 8px;
+    font-size: 0.5em;
+    letter-spacing: 0.26em;
+  }
+
+  .brand__tagline {
+    margin-top: 9px;
+    font-size: 16px;
+    letter-spacing: 1.5px;
+  }
+
+  .countdown {
+    width: min(100%, 390px);
+    margin-top: 0;
+  }
+
+  .countdown__inner {
+    padding: 10px 12px 9px;
+  }
+
+  .cd {
+    min-width: 44px;
+  }
+
+  .cd__num {
+    min-width: 40px;
+    padding: 6px 3px 5px;
+    font-size: 15px;
+  }
+
+  .cd__colon {
+    margin-top: 6px;
+    font-size: 11px;
+  }
+
+  .countdown__clock {
+    gap: 4px;
+  }
+
+  .countdown__note {
+    margin-top: 7px;
+    font-size: 15px;
+  }
+
+  .stage {
+    min-height: clamp(450px, 62vh, 590px);
+  }
+
+  .stage__hint {
+    font-size: 5px;
+    letter-spacing: 0.7px;
+    white-space: normal;
+    width: max-content;
+    line-height: 1.8;
+  }
+
+  .village {
+    display: none;
+  }
+
+  .cabin {
+    left: 0;
+    bottom: 5%;
+    width: clamp(140px, 25%, 196px);
+  }
+
+  .snowman {
+    right: 1.5%;
+    bottom: 12%;
+    width: clamp(54px, 9%, 78px);
+  }
+
+  .gift {
+    width: calc(clamp(52px, 8.4vw, 82px) * var(--scale));
+  }
+
+  .deco--cane {
+    width: clamp(20px, 3.4vw, 30px);
+  }
+
+  .wish__inner {
+    gap: 10px;
+    padding: 12px 12px 14px;
+  }
+
+  .dialogue {
+    min-height: 150px;
+  }
+
+  .wish__mid {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+
+  .hud__inner {
+    gap: 9px 12px;
+    padding: 10px 12px;
+  }
+
+  .hud__made {
+    flex-basis: 100%;
+    margin: 1px 0 0;
+    text-align: center;
+  }
+
+  .gift-dialog {
+    bottom: 14px;
+  }
+
+  .gift-dialog__inner {
+    gap: 10px;
+    padding: 12px 40px 19px 12px;
+  }
+
+  .gift-dialog__icon {
+    flex-basis: 46px;
+    width: 46px;
+  }
+
+  .gift-dialog__text {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 560px) {
+  body {
+    font-size: 19px;
+  }
+
+  .led-bar {
+    height: 68px;
+  }
+
+  .topbar {
+    padding: 0 14px;
+    gap: 10px;
+  }
+
+  .brand__kicker {
+    gap: 6px;
+    font-size: 5px;
+    letter-spacing: 1.5px;
+    margin-bottom: 8px;
+  }
+
+  .brand__title {
+    font-size: clamp(17px, 4.9vw, 26px);
+    letter-spacing: 1.2px;
+  }
+
+  .brand__wonder {
+    font-size: 0.47em;
+    letter-spacing: 0.22em;
+    margin-top: 7px;
+  }
+
+  .brand__tagline {
+    font-size: 15px;
+    letter-spacing: 1px;
+    margin-top: 7px;
+  }
+
+  .countdown__inner {
+    padding: 9px 10px 8px;
+  }
+
+  .countdown__label {
+    margin-bottom: 7px;
+    font-size: 6px;
+    letter-spacing: 1.4px;
+  }
+
+  .countdown__clock {
+    justify-content: space-between;
+    gap: 2px;
+  }
+
+  .cd {
+    min-width: 38px;
+  }
+
+  .cd__num {
+    min-width: 36px;
+    padding: 6px 2px 4px;
+    font-size: 13px;
+  }
+
+  .cd__unit {
+    font-size: 5px;
+    letter-spacing: 0.6px;
+  }
+
+  .cd__colon {
+    margin-top: 6px;
+    font-size: 10px;
+  }
+
+  .countdown__note {
+    font-size: 14px;
+    letter-spacing: 0.6px;
+  }
+
+  .world {
+    gap: 14px;
+    padding: 6px 12px 0;
+  }
+
+  .stage {
+    min-height: 438px;
+  }
+
+  .tree {
+    height: calc(100% - 14px);
+    max-width: 96%;
+  }
+
+  .stage__hint {
+    display: none;
+  }
+
+  .cabin {
+    left: -12px;
+    bottom: 11%;
+    width: 124px;
+    opacity: 0.88;
+  }
+
+  .snowman {
+    right: 0.5%;
+    bottom: 13%;
+    width: 48px;
+  }
+
+  .gift {
+    width: calc(clamp(48px, 12.5vw, 70px) * var(--scale));
+  }
+
+  .deco--cane {
+    bottom: 0.5%;
+    width: 22px;
+  }
+
+  .deco--cane-left {
+    left: 0.5%;
+  }
+
+  .deco--cane-right {
+    right: 0.5%;
+  }
+
+  .wish__inner {
+    gap: 10px;
+    padding: 10px 9px 12px;
+  }
+
+  .wish__title {
+    font-size: 8px;
+    letter-spacing: 1.2px;
+  }
+
+  .dialogue {
+    min-height: 144px;
+    gap: 8px;
+    padding: 9px;
+  }
+
+  .dialogue__portrait {
+    flex-basis: 50px;
+    width: 50px;
+    height: 50px;
+    border-width: 2px;
+  }
+
+  .dialogue__body {
+    padding-right: 10px;
+  }
+
+  .dialogue__speaker {
+    max-width: 140px;
+    font-size: 7px;
+  }
+
+  .dialogue__text {
+    max-height: 104px;
+    font-size: 19px;
+  }
+
+  .field-row {
+    gap: 8px;
+  }
+
+  .field .input {
+    font-size: 20px;
+    padding: 6px 7px;
+  }
+
+  .field__label {
+    font-size: 6px;
+    letter-spacing: 0.6px;
+  }
+
+  .wish__mid {
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .field--theme select {
+    padding: 6px 22px 6px 6px;
+    background-position: right 5px center;
+    font-size: 16px;
+  }
+
+  .template-chip {
+    padding: 6px 5px;
+    font-size: 5px;
+  }
+
+  .wish__actions {
+    gap: 5px;
+  }
+
+  .wish__actions .btn {
+    padding: 9px 2px;
+    font-size: 6px;
+  }
+
+  .wish__actions .btn--send {
+    padding: 11px 6px;
+    font-size: 8px;
+  }
+
+  .hud-wrap {
+    padding: 8px 12px 14px;
+  }
+
+  .hud__inner {
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 9px;
+  }
+
+  .hud__group {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .btn--small {
+    padding: 7px 7px;
+    font-size: 6px;
+  }
+
+  .volume__range {
+    width: 72px;
+  }
+
+  .hud__made {
+    font-size: 6px;
+    letter-spacing: 1px;
+  }
+
+  .toast {
+    top: 74px;
+    font-size: 7px;
+    padding: 9px 12px;
+  }
+
+  .gift-dialog {
+    bottom: 10px;
+  }
+
+  .gift-dialog__inner {
+    gap: 8px;
+    padding: 11px 36px 18px 10px;
+  }
+
+  .gift-dialog__icon {
+    flex-basis: 38px;
+    width: 38px;
+  }
+
+  .gift-dialog__title {
+    margin-bottom: 5px;
+    font-size: 6px;
+    letter-spacing: 0.6px;
+  }
+
+  .gift-dialog__text {
+    font-size: 18px;
+  }
+
+  .gift-dialog__close {
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    font-size: 7px;
+  }
+
+  .float-text {
+    font-size: 7px;
+  }
+
+  /* wish stars + letter */
+  .wish-stars {
+    --wish-star-size: 38px;
+    --wish-star-art: 24px;
+  }
+
+  .wish-stars.is-dense {
+    --wish-star-size: 32px;
+    --wish-star-art: 20px;
+  }
+
+  .wish-stars__empty {
+    top: 3.5%;
+    left: 2.5%;
+    max-width: 118px;
+    font-size: 6px;
+  }
+
+  .letter-overlay {
+    --letter-rule: 32px;
+    padding: 16px 10px 28px;
+  }
+
+  .letter-paper__inner {
+    padding: 16px 14px 12px;
+  }
+
+  .letter-postmark {
+    display: none;
+  }
+
+  .letter-head {
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+
+  .letter-eyebrow {
+    margin-bottom: 8px;
+    font-size: 7.5px;
+    letter-spacing: 0.3px;
+  }
+
+  .letter-route {
+    column-gap: 8px;
+    row-gap: 2px;
+  }
+
+  .letter-route dt {
+    padding-top: 1px;
+    font-size: 6px;
+  }
+
+  .letter-route dd {
+    font-size: 22px;
+  }
+
+  .letter-stamp {
+    flex-basis: 58px;
+    width: 58px;
+  }
+
+  .letter-salutation {
+    font-size: 26px;
+  }
+
+  .letter-body {
+    font-size: 22px;
+  }
+
+  .letter-signoff {
+    font-size: 21px;
+  }
+
+  .letter-signature {
+    font-size: 27px;
+  }
+
+  .letter-foot {
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 9px;
+    padding-right: 48px;
+  }
+
+  .letter-foot__meta {
+    font-size: 5.5px;
+    letter-spacing: 0.3px;
+  }
+
+  .letter-close {
+    padding: 9px 9px;
+    font-size: 6px;
+  }
+
+  .letter-seal {
+    right: 14px;
+    bottom: -13px;
+    width: 46px;
+    height: 46px;
+  }
+
+  .letter-seal svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+
+@media (max-width: 380px) {
+  .brand__title {
+    font-size: 16px;
+    letter-spacing: 1px;
+  }
+
+  .wish__mid {
+    grid-template-columns: 100px minmax(0, 1fr);
+  }
+
+  .template-chip {
+    padding: 5px 4px;
+    font-size: 5px;
+  }
+
+  .dialogue__text {
+    font-size: 18px;
+  }
+
+  .volume__range {
+    width: 60px;
+  }
+
+  .wish-stars {
+    --wish-star-size: 36px;
+    --wish-star-art: 22px;
+  }
+
+  .letter-overlay {
+    --letter-rule: 30px;
+    padding: 12px 8px 24px;
+  }
+
+  .letter-paper__inner {
+    padding: 14px 11px 10px;
+  }
+
+  .letter-eyebrow {
+    font-size: 6.5px;
+    letter-spacing: 0.2px;
+  }
+
+  .letter-route dd {
+    font-size: 20px;
+  }
+
+  .letter-stamp {
+    flex-basis: 50px;
+    width: 50px;
+  }
+
+  .letter-salutation {
+    font-size: 24px;
+  }
+
+  .letter-body {
+    font-size: 21px;
+  }
+
+  .letter-signoff {
+    font-size: 20px;
+  }
+
+  .letter-signature {
+    font-size: 25px;
+  }
+
+  .letter-foot {
+    padding-right: 42px;
+  }
+
+  .letter-seal {
+    right: 12px;
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* ---------- short desktop / laptop screens ---------- */
+
+@media (min-width: 981px) and (max-height: 860px) {
+  .led-bar {
+    height: 62px;
+    margin-top: 2px;
+  }
+
+  .brand__kicker {
+    margin-bottom: 8px;
+  }
+
+  .brand__title {
+    font-size: clamp(19px, 2.6vw, 34px);
+  }
+
+  .brand__wonder {
+    margin-top: 7px;
+  }
+
+  .brand__tagline {
+    margin-top: 8px;
+    font-size: 17px;
+  }
+
+  .countdown__inner {
+    padding: 8px 12px 7px;
+  }
+
+  .countdown__label {
+    margin-bottom: 6px;
+  }
+
+  .cd__num {
+    padding: 5px 3px 4px;
+  }
+
+  .countdown__note {
+    margin-top: 6px;
+    font-size: 15px;
+  }
+
+  .stage {
+    min-height: clamp(440px, 58vh, 560px);
+  }
+
+  .wish__inner {
+    gap: 8px;
+    padding: 9px 11px 11px;
+  }
+
+  .dialogue {
+    min-height: 0;
+    gap: 10px;
+    padding: 8px;
+  }
+
+  .dialogue__portrait {
+    flex-basis: 56px;
+    width: 56px;
+    height: 56px;
+  }
+
+  .dialogue__meta {
+    min-height: 14px;
+    margin-bottom: 3px;
+  }
+
+  .dialogue__text {
+    max-height: 92px;
+    font-size: 20px;
+    line-height: 1.12;
+  }
+
+  .wish__form {
+    gap: 7px;
+  }
+
+  .field {
+    gap: 4px;
+  }
+
+  .field .input {
+    padding: 4px 7px;
+    font-size: 19px;
+  }
+
+  .field--message textarea {
+    height: 66px;
+    min-height: 66px;
+    padding-bottom: 20px;
+    font-size: 19px;
+    line-height: 1.1;
+  }
+
+  .field--theme select {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    font-size: 17px;
+  }
+
+  .wish__mid {
+    grid-template-columns: 114px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .template-chip {
+    padding: 4px 5px;
+  }
+
+  .wish__actions {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .wish__actions .btn {
+    padding: 8px 3px;
+    font-size: 6px;
+  }
+
+  .wish__actions .btn--send {
+    flex: 1.6 1 0;
+    padding: 8px 4px;
+    font-size: 7px;
+  }
+}
+
+/* ---------- reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .bulb,
+  .sky-star,
+  .shooting-star,
+  .stage__aura,
+  .tree-led,
+  .tree-ornament,
+  .star-glow,
+  .star-shape,
+  .gift__art,
+  .cabin__smoke .smoke,
+  .cabin__stockings,
+  .village,
+  .window-glow,
+  .snowman.is-jiggling,
+  .wish__led,
+  .wish-star,
+  .wish-star::before,
+  .wish-star__art,
+  .wish-stars__empty,
+  .letter-overlay,
+  .letter-dialog,
+  .letter-seal {
+    animation: none !important;
+  }
+
+  .shooting-star {
+    display: none;
+  }
+
+  .dialogue__caret {
+    animation: none !important;
+    opacity: 1;
+  }
+
+  .dialogue__prompt.is-visible {
+    animation: none !important;
+  }
+}

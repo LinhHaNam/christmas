@@ -1,0 +1,20 @@
+{
+  "name": "pixel-christmas-wonderland",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A cozy, interactive 8-bit Christmas scene.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "vite build --mode single",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "@fontsource/press-start-2p": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1"
+  }
+}

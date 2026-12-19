@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Pixel Christmas Wonderland — a cozy, interactive 8-bit Christmas scene with lights, gifts, snow and personalized wishes."
+    />
+    <meta name="theme-color" content="#070b1f" />
+    <title>Pixel Christmas Wonderland 🎄</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23070b1f'/%3E%3Crect x='6' y='2' width='4' height='3' fill='%23ffcf5c'/%3E%3Crect x='4' y='5' width='8' height='2' fill='%232fbf71'/%3E%3Crect x='2' y='8' width='12' height='2' fill='%232fbf71'/%3E%3Crect x='1' y='11' width='14' height='2' fill='%232fbf71'/%3E%3Crect x='7' y='13' width='2' height='2' fill='%236b3f2a'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="page" id="app" data-lights="on" data-pattern="twinkle">
+      <canvas id="snow" class="snow-canvas" aria-hidden="true"></canvas>
+
+      <div class="sky" aria-hidden="true">
+        <div class="sky__haze"></div>
+        <div class="sky__stars" id="sky-stars"></div>
+        <div class="shooting-star shooting-star--one"></div>
+        <div class="shooting-star shooting-star--two"></div>
+      </div>
+
+      <div class="led-bar" id="led-bar" data-power="on" data-pattern="twinkle" aria-hidden="true">
+        <svg class="led-wire" id="led-wire"></svg>
+        <div class="led-bulbs" id="led-bulbs"></div>
+      </div>
+
+      <header class="topbar">
+        <div class="brand">
+          <p class="brand__kicker">
+            <span class="blink">✦</span>
+            A COZY 8-BIT CHRISTMAS
+            <span class="blink">✦</span>
+          </p>
+          <h1 class="brand__title">
+            <span class="brand__line">
+              <span class="brand__pixel">PIXEL</span>
+              <span class="brand__xmas">CHRISTMAS</span>
+            </span>
+            <span class="brand__wonder">WONDERLAND</span>
+          </h1>
+          <p class="brand__tagline">
+            // PRESS START TO FEEL FESTIVE <span class="blink">▮</span>
+          </p>
+        </div>
+
+        <div class="countdown pixel-frame" id="countdown">
+          <div class="countdown__inner">
+            <p class="countdown__label">CHRISTMAS ARRIVES IN</p>
+            <div class="countdown__clock" role="timer" aria-label="Countdown to Christmas Day">
+              <div class="cd">
+                <span class="cd__num" id="cd-days">00</span>
+                <span class="cd__unit">DAYS</span>
+              </div>
+              <span class="cd__colon" aria-hidden="true">:</span>
+              <div class="cd">
+                <span class="cd__num" id="cd-hours">00</span>
+                <span class="cd__unit">HRS</span>
+              </div>
+              <span class="cd__colon" aria-hidden="true">:</span>
+              <div class="cd">
+                <span class="cd__num" id="cd-minutes">00</span>
+                <span class="cd__unit">MIN</span>
+              </div>
+              <span class="cd__colon" aria-hidden="true">:</span>
+              <div class="cd">
+                <span class="cd__num" id="cd-seconds">00</span>
+                <span class="cd__unit">SEC</span>
+              </div>
+            </div>
+            <p class="countdown__note" id="cd-note">// 0 SLEEPS TO GO</p>
+          </div>
+        </div>
+      </header>
+
+      <main class="world">
+        <section class="stage" id="stage" aria-label="Interactive pixel Christmas scene">
+          <div class="stage__aura" aria-hidden="true"></div>
+
+          <div class="hills" id="hills" aria-hidden="true"></div>
+          <div class="village" id="village" aria-hidden="true"></div>
+          <div class="cabin" id="cabin" role="button" tabindex="0" aria-label="Visit the cozy cabin"></div>
+          <div class="snowman" id="snowman" role="button" tabindex="0" aria-label="Say hello to the snowman"></div>
+
+          <div class="tree" id="tree" role="group" aria-label="Christmas tree"></div>
+
+          <div class="gifts" id="gifts" role="group" aria-label="Christmas gifts"></div>
+
+          <div class="wish-stars" id="wish-stars" role="group" aria-label="Wish stars">
+            <p class="wish-stars__empty" id="wish-stars-empty" aria-hidden="true">
+              SEND A WISH ✦ HANG A STAR
+            </p>
+          </div>
+
+          <div class="deco deco--cane deco--cane-left" id="cane-left" role="button" tabindex="0" aria-label="A sweet candy cane"></div>
+          <div class="deco deco--cane deco--cane-right" id="cane-right" role="button" tabindex="0" aria-label="A sweet candy cane"></div>
+
+          <p class="stage__hint" aria-hidden="true">
+            <span class="stage__hint-key">CLICK</span> THE TREE · OPEN THE GIFTS · TOUCH THE STAR
+          </p>
+        </section>
+
+        <aside class="wish pixel-frame" id="wish" aria-labelledby="wish-title" data-theme="cozy">
+          <div class="wish__inner">
+            <header class="wish__head">
+              <div class="wish__title-wrap">
+                <span class="wish__led" aria-hidden="true"></span>
+                <h2 class="wish__title" id="wish-title">WISH TERMINAL</h2>
+              </div>
+              <span class="wish__version">v12.25</span>
+            </header>
+
+            <div class="dialogue" id="dialogue" data-theme="cozy">
+              <div class="dialogue__portrait" id="portrait" aria-hidden="true"></div>
+              <div class="dialogue__body">
+                <div class="dialogue__meta">
+                  <span class="dialogue__speaker" id="dialogue-speaker">SANTA</span>
+                  <span class="dialogue__tag">NPC</span>
+                </div>
+                <p class="dialogue__text"><span id="dialogue-typed"></span><span class="dialogue__caret" id="dialogue-caret" aria-hidden="true"></span></p>
+                <span class="dialogue__prompt" id="dialogue-prompt" aria-hidden="true">▼</span>
+              </div>
+            </div>
+            <p class="sr-only" id="dialogue-live" aria-live="polite"></p>
+
+            <form class="wish__form" id="wish-form" novalidate>
+              <div class="field-row">
+                <label class="field">
+                  <span class="field__label">TO</span>
+                  <input
+                    class="input"
+                    id="recipient"
+                    name="recipient"
+                    type="text"
+                    maxlength="24"
+                    placeholder="Friend"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </label>
+                <label class="field">
+                  <span class="field__label">FROM</span>
+                  <input
+                    class="input"
+                    id="sender"
+                    name="sender"
+                    type="text"
+                    maxlength="24"
+                    placeholder="Santa"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </label>
+              </div>
+
+              <label class="field field--message">
+                <span class="field__label">
+                  YOUR MESSAGE
+                  <span class="field__hint">/ MAX 240</span>
+                </span>
+                <textarea
+                  id="message"
+                  name="message"
+                  rows="4"
+                  maxlength="240"
+                  placeholder="Write something warm..."
+                ></textarea>
+                <span class="field__count" id="char-count">0/240</span>
+              </label>
+
+              <div class="wish__mid">
+                <label class="field field--theme">
+                  <span class="field__label">STYLE</span>
+                  <select id="theme" name="theme">
+                    <option value="cozy">Cozy Red</option>
+                    <option value="aurora">Aurora</option>
+                    <option value="golden">Golden</option>
+                    <option value="peppermint">Peppermint</option>
+                  </select>
+                </label>
+                <div class="templates" role="group" aria-label="Greeting templates">
+                  <span class="field__label">TEMPLATES</span>
+                  <div class="templates__row" id="templates"></div>
+                </div>
+              </div>
+
+              <div class="wish__actions">
+                <button class="btn btn--primary btn--send" type="submit" id="btn-send">
+                  SEND WISHES
+                </button>
+                <button class="btn" type="button" id="btn-random">RANDOM</button>
+                <button class="btn" type="button" id="btn-copy">COPY</button>
+                <button class="btn btn--ghost" type="button" id="btn-reset">RESET</button>
+              </div>
+            </form>
+          </div>
+        </aside>
+      </main>
+
+      <footer class="hud-wrap">
+        <div class="hud pixel-frame">
+          <div class="hud__inner">
+            <div class="hud__group" role="group" aria-label="Light controls">
+              <button class="btn btn--small" id="btn-lights" type="button" aria-pressed="true">
+                <span class="btn__glyph" aria-hidden="true">✦</span>
+                <span id="lights-label">LIGHTS: ON</span>
+              </button>
+              <button class="btn btn--small" id="btn-pattern" type="button">
+                PATTERN: <span id="pattern-label">TWINKLE</span>
+              </button>
+            </div>
+
+            <div class="hud__group" role="group" aria-label="Music controls">
+              <button class="btn btn--small" id="btn-music" type="button" aria-pressed="false">
+                <span class="eq" id="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span id="music-label">MUSIC: OFF</span>
+              </button>
+              <label class="volume">
+                <span class="volume__label">VOL</span>
+                <input
+                  class="volume__range"
+                  id="volume"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value="55"
+                  aria-label="Music and sound volume"
+                />
+              </label>
+            </div>
+
+            <div class="hud__group" role="group" aria-label="Snow controls">
+              <button class="btn btn--small" id="btn-snow" type="button" aria-pressed="true">
+                <span class="btn__glyph" aria-hidden="true">❄</span>
+                <span id="snow-label">SNOW: ON</span>
+              </button>
+            </div>
+
+            <p class="hud__made">
+              MADE WITH <span class="hud__heart" aria-hidden="true">♥</span> CHRISTMAS MAGIC
+            </p>
+          </div>
+        </div>
+      </footer>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+      <div
+        class="gift-dialog pixel-frame"
+        id="gift-dialog"
+        role="dialog"
+        aria-labelledby="gift-dialog-title"
+        aria-describedby="gift-dialog-text"
+        hidden
+      >
+        <div class="gift-dialog__inner">
+          <div class="gift-dialog__icon" id="gift-dialog-icon" aria-hidden="true"></div>
+          <div class="gift-dialog__body">
+            <p class="gift-dialog__title" id="gift-dialog-title">YOU OPENED A GIFT</p>
+            <p class="gift-dialog__text" id="gift-dialog-text"></p>
+          </div>
+          <button class="gift-dialog__close" id="gift-dialog-close" type="button" aria-label="Close gift message">
+            ✕
+          </button>
+          <div class="gift-dialog__timer" id="gift-dialog-timer" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="letter-overlay" id="letter-overlay" hidden>
+        <div
+          class="letter-dialog"
+          id="letter-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="letter-title"
+          aria-describedby="letter-body"
+          data-theme="cozy"
+        >
+          <article class="letter-paper pixel-frame">
+            <div class="letter-paper__inner">
+              <header class="letter-head">
+                <div class="letter-head__text">
+                  <p class="letter-eyebrow" id="letter-title">✦ A CHRISTMAS LETTER ✦</p>
+                  <dl class="letter-route">
+                    <div class="letter-route__item">
+                      <dt>FROM</dt>
+                      <dd id="letter-sender">Santa</dd>
+                    </div>
+                    <div class="letter-route__item">
+                      <dt>TO</dt>
+                      <dd id="letter-recipient">Friend</dd>
+                    </div>
+                  </dl>
+                </div>
+                <div class="letter-stamp" aria-hidden="true">
+                  <svg viewBox="0 0 24 28" shape-rendering="crispEdges" focusable="false">
+                    <rect x="2" y="2" width="20" height="24" fill="#173c70"/>
+                    <rect x="2" y="2" width="20" height="2" fill="#2a5596"/>
+                    <rect x="11" y="4" width="2" height="2" fill="#ffcf5c"/>
+                    <rect x="10" y="6" width="4" height="2" fill="#46d18a"/>
+                    <rect x="8" y="8" width="8" height="2" fill="#2fbf71"/>
+                    <rect x="9" y="10" width="6" height="2" fill="#46d18a"/>
+                    <rect x="6" y="12" width="12" height="2" fill="#2fbf71"/>
+                    <rect x="7" y="14" width="10" height="2" fill="#46d18a"/>
+                    <rect x="5" y="16" width="14" height="2" fill="#2fbf71"/>
+                    <rect x="4" y="18" width="16" height="2" fill="#46d18a"/>
+                    <rect x="11" y="20" width="2" height="3" fill="#8f5a3f"/>
+                    <rect x="6" y="22" width="12" height="1" fill="#bfd9f0"/>
+                    <rect x="4" y="23" width="16" height="2" fill="#eaf6ff"/>
+                    <rect x="10" y="13" width="2" height="2" fill="#e84c5b"/>
+                    <rect x="14" y="17" width="2" height="2" fill="#ffcf5c"/>
+                    <rect x="7" y="17" width="1" height="1" fill="#ff9fbe"/>
+                    <rect x="5" y="5" width="1" height="1" fill="#eaf6ff"/>
+                    <rect x="18" y="6" width="1" height="1" fill="#eaf6ff"/>
+                    <rect x="4" y="10" width="1" height="1" fill="#eaf6ff"/>
+                    <rect x="19" y="12" width="1" height="1" fill="#eaf6ff"/>
+                    <rect x="6" y="5" width="1" height="1" fill="#ffcf5c"/>
+                  </svg>
+                  <span class="letter-stamp__label">NORTH POLE</span>
+                </div>
+              </header>
+
+              <div class="letter-body-wrap">
+                <p class="letter-salutation">Dear <span id="letter-dear">Friend</span>,</p>
+                <p class="letter-body" id="letter-body"></p>
+                <p class="letter-signoff">With love,</p>
+                <p class="letter-signature">— <span id="letter-signature">Santa</span></p>
+              </div>
+
+              <footer class="letter-foot">
+                <p class="letter-foot__meta" id="letter-meta">DEC 25 · NORTH POLE</p>
+                <button class="letter-close" id="letter-close" type="button">CLOSE ✕</button>
+              </footer>
+            </div>
+          </article>
+
+          <div class="letter-postmark" aria-hidden="true">
+            <svg viewBox="0 0 110 46" focusable="false">
+              <g fill="none" stroke="currentColor" stroke-width="2" shape-rendering="crispEdges">
+                <circle cx="23" cy="23" r="19"/>
+                <circle cx="23" cy="23" r="14"/>
+                <path d="M46 12h16M46 23h22M46 34h16"/>
+                <path d="M68 9c5 4 5 9 0 13s-5 9 0 13M82 9c5 4 5 9 0 13s-5 9 0 13M96 9c5 4 5 9 0 13s-5 9 0 13"/>
+              </g>
+              <g fill="currentColor" font-family="'Press Start 2P', monospace" text-anchor="middle">
+                <text x="23" y="20" font-size="5">NORTH</text>
+                <text x="23" y="27" font-size="5">POLE</text>
+                <text x="23" y="34" font-size="4.5">25 DEC</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="letter-seal" aria-hidden="true">
+            <svg viewBox="0 0 16 16" shape-rendering="crispEdges" focusable="false">
+              <path d="M7 0h2v2h-2zM6 2h4v2h-4zM5 4h6v1h-6zM0 5h16v1h-16zM1 6h14v1h-14zM2 7h12v1h-12zM3 8h10v2h-10zM2 10h4v1h-4zM10 10h4v1h-4zM1 11h4v1h-4zM11 11h4v1h-4zM0 12h3v1h-3zM13 12h3v1h-3zM0 13h2v1h-2zM14 13h2v1h-2z" fill="#7a1728" transform="translate(0 1)"/>
+              <path d="M7 0h2v2h-2zM6 2h4v2h-4zM5 4h6v1h-6zM0 5h16v1h-16zM1 6h14v1h-14zM2 7h12v1h-12zM3 8h10v2h-10zM2 10h4v1h-4zM10 10h4v1h-4zM1 11h4v1h-4zM11 11h4v1h-4zM0 12h3v1h-3zM13 12h3v1h-3zM0 13h2v1h-2zM14 13h2v1h-2z" fill="#ffe6ad"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /*
+       * Friendly hint for anyone who double-clicks the source index.html
+       * (browsers cannot run Vite's unbundled ES modules from file://).
+       * The built single-file copy, pixel-christmas.html, boots normally and
+       * never shows this notice.
+       */
+      window.addEventListener('load', function () {
+        if (location.protocol !== 'file:' || document.querySelector('#tree svg')) return;
+        var box = document.createElement('div');
+        box.setAttribute('role', 'alert');
+        box.style.cssText =
+          'position:fixed;inset:0;z-index:9999;display:grid;place-content:center;gap:14px;' +
+          'padding:28px 22px;background:#070b1f;color:#eaf2ff;text-align:center;' +
+          'font:16px/1.55 "Courier New",monospace;';
+        box.innerHTML =
+          '<p style="margin:0;color:#ffcf5c;font-weight:700;letter-spacing:2px">✦ THIS IS THE SOURCE TEMPLATE ✦</p>' +
+          '<p style="margin:0;max-width:620px">index.html loads Vite\'s dev modules, which browsers block when a file is opened straight from disk.</p>' +
+          '<p style="margin:0;max-width:620px">Run <b style="color:#46d18a">npm run dev</b> in the project folder to preview it, ' +
+          'or run <b style="color:#46d18a">npm run build:single</b> and open <b style="color:#ffcf5c">pixel-christmas.html</b> — ' +
+          'one self-contained file you can double-click or send to anyone.</p>';
+        document.body.appendChild(box);
+      });
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

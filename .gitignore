@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-single
+pixel-christmas.html
+dist-ssr
+*.local
+.DS_Store
