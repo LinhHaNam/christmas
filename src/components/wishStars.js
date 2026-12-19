@@ -2,6 +2,7 @@ import { THEMES } from '../data/greetings.js';
 import { loadJson, saveJson } from '../core/utils.js';
 
 const STORAGE_KEY = 'pixel-christmas-wish-stars.v1';
+const SHARED_FILE = 'wishes.json';
 const MAX_STARS = 20;
 const DENSE_STARS = 14;
 
@@ -57,6 +58,17 @@ function cleanName(value, fallback) {
   return cleaned || fallback;
 }
 
+function toTimestamp(value) {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value > 0 ? value : Date.now();
+  }
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return Date.now();
+}
+
 export function normalizeWish(raw, fallbackId = createId()) {
   if (!raw || typeof raw !== 'object') return null;
   const message =
@@ -64,15 +76,62 @@ export function normalizeWish(raw, fallbackId = createId()) {
       ? raw.message.replace(/\r\n/g, '\n').trim().slice(0, 240)
       : '';
   if (!message) return null;
-  const created = Number(raw.createdAt);
   return {
-    id: typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 60) : fallbackId,
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim().slice(0, 60) : fallbackId,
     recipient: cleanName(raw.recipient, 'Friend'),
     sender: cleanName(raw.sender, 'Santa'),
     message,
     theme: THEMES.includes(raw.theme) ? raw.theme : 'cozy',
-    createdAt: Number.isFinite(created) && created > 0 ? created : Date.now(),
+    createdAt: toTimestamp(raw.createdAt),
   };
+}
+
+/* Same recipient, sender, words, theme and timestamp means the same wish. */
+function contentSignature(wish) {
+  return JSON.stringify([wish.recipient, wish.sender, wish.message, wish.theme, wish.createdAt]);
+}
+
+function signatureOfList(list) {
+  return list.map((wish) => `${wish.id}#${contentSignature(wish)}`).join('|');
+}
+
+/*
+ * Cleans a raw JSON array: drops invalid entries and duplicate content, gives
+ * every wish a unique id. Used for both `wishes.json` and localStorage.
+ */
+function normalizeWishList(rawList, prefix) {
+  const seenIds = new Set();
+  const seenContent = new Set();
+  const list = [];
+  rawList.forEach((raw, index) => {
+    const wish = normalizeWish(raw, `${prefix}-${index + 1}`);
+    if (!wish) return;
+    let id = wish.id;
+    let bump = 1;
+    while (seenIds.has(id)) {
+      id = `${prefix}-${index + 1}-${bump}`;
+      bump += 1;
+    }
+    seenIds.add(id);
+    const entry = { ...wish, id };
+    const content = contentSignature(entry);
+    if (seenContent.has(content)) return;
+    seenContent.add(content);
+    list.push(entry);
+  });
+  return list;
+}
+
+/* Shared wishes are inlined into the page at build/dev time by vite.config.js. */
+function readSharedSeed() {
+  const holder = document.getElementById('shared-wishes');
+  if (!holder) return [];
+  try {
+    const parsed = JSON.parse(holder.textContent || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 }
 
 function formatDate(timestamp) {
@@ -223,7 +282,7 @@ function pickPositions(candidates, count, W, H) {
   return chosen;
 }
 
-export function initWishStars({ stage, layer, burst, audio, palettes }) {
+export function initWishStars({ stage, layer, burst, audio, palettes, toast }) {
   const emptyHint = document.getElementById('wish-stars-empty');
   const overlay = document.getElementById('letter-overlay');
   const dialog = document.getElementById('letter-dialog');
@@ -234,11 +293,37 @@ export function initWishStars({ stage, layer, burst, audio, palettes }) {
   const signatureEl = document.getElementById('letter-signature');
   const metaEl = document.getElementById('letter-meta');
   const closeButton = document.getElementById('letter-close');
+  const exportButton = document.getElementById('btn-export-wishes');
 
   const buttons = new Map();
-  let lastTrigger = null;
+  let lastTriggerId = null;
   let queued = false;
-  let wishes = [];
+
+  /*
+   * Two lists feed the sky:
+   *   • sharedWishes — public letters from wishes.json, shown to every visitor;
+   *   • localWishes  — letters this browser sent (localStorage).
+   * Shared stars come first and are never pushed out by local ones.
+   */
+  let sharedWishes = normalizeWishList(readSharedSeed(), 'shared').slice(-MAX_STARS);
+  const storedLocal = loadJson(STORAGE_KEY);
+  const rawLocal = Array.isArray(storedLocal) ? storedLocal : [];
+  let localWishes = normalizeWishList(rawLocal, 'star').slice(-MAX_STARS);
+  if (localWishes.length !== rawLocal.length) saveJson(STORAGE_KEY, localWishes);
+
+  function visibleLocalWishes() {
+    const capacity = Math.max(0, MAX_STARS - sharedWishes.length);
+    if (!capacity) return [];
+    const sharedIds = new Set(sharedWishes.map((wish) => wish.id));
+    const sharedContent = new Set(sharedWishes.map(contentSignature));
+    return localWishes
+      .filter((wish) => !sharedIds.has(wish.id) && !sharedContent.has(contentSignature(wish)))
+      .slice(-capacity);
+  }
+
+  function visibleWishes() {
+    return [...sharedWishes, ...visibleLocalWishes()];
+  }
 
   function createButton(wish, index) {
     const button = document.createElement('button');
@@ -264,15 +349,16 @@ export function initWishStars({ stage, layer, burst, audio, palettes }) {
 
   function layoutStars() {
     queued = false;
-    if (!wishes.length) return;
+    const list = visibleWishes();
+    if (!list.length) return;
     const stageRect = stage.getBoundingClientRect();
     if (stageRect.width < 10 || stageRect.height < 10) return;
 
     const size = parseFloat(getComputedStyle(layer).getPropertyValue('--wish-star-size')) || 44;
     const candidates = computeCandidates(stageRect, size);
-    const spots = pickPositions(candidates, wishes.length, stageRect.width, stageRect.height);
+    const spots = pickPositions(candidates, list.length, stageRect.width, stageRect.height);
 
-    wishes.forEach((wish, index) => {
+    list.forEach((wish, index) => {
       const button = buttons.get(wish.id);
       const spot = spots[index];
       if (!button || !spot) return;
@@ -288,17 +374,29 @@ export function initWishStars({ stage, layer, burst, audio, palettes }) {
   }
 
   function persist() {
-    saveJson(STORAGE_KEY, wishes);
+    saveJson(STORAGE_KEY, localWishes);
   }
 
   function updateMeta() {
-    const count = wishes.length;
+    const count = visibleWishes().length;
     layer.setAttribute(
       'aria-label',
       count === 0 ? 'Wish stars' : `Wish stars, ${count} ${count === 1 ? 'letter' : 'letters'}`,
     );
     layer.classList.toggle('is-dense', count >= DENSE_STARS);
     if (emptyHint) emptyHint.hidden = count > 0;
+  }
+
+  function renderAll() {
+    for (const button of buttons.values()) button.remove();
+    buttons.clear();
+    visibleWishes().forEach((wish, index) => {
+      const button = createButton(wish, index);
+      buttons.set(wish.id, button);
+      layer.appendChild(button);
+    });
+    updateMeta();
+    layoutStars();
   }
 
   function openLetter(wish, trigger) {
@@ -311,7 +409,7 @@ export function initWishStars({ stage, layer, burst, audio, palettes }) {
     if (signatureEl) signatureEl.textContent = wish.sender;
     if (metaEl) metaEl.textContent = `${formatDate(wish.createdAt)} · NORTH POLE`;
 
-    lastTrigger = trigger;
+    lastTriggerId = wish.id;
     overlay.hidden = false;
     document.documentElement.classList.add('is-letter-open');
     closeButton?.focus({ preventScroll: true });
@@ -333,36 +431,39 @@ export function initWishStars({ stage, layer, burst, audio, palettes }) {
     if (!overlay || overlay.hidden) return;
     overlay.hidden = true;
     document.documentElement.classList.remove('is-letter-open');
-    const trigger = lastTrigger;
-    lastTrigger = null;
+    const trigger = lastTriggerId ? buttons.get(lastTriggerId) : null;
+    lastTriggerId = null;
     if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     audio.sfx('click');
   }
 
   function addWish(input) {
+    const capacity = Math.max(0, MAX_STARS - sharedWishes.length);
+    if (!capacity) return null;
     const wish = normalizeWish({ ...input, id: createId(), createdAt: Date.now() });
     if (!wish) return null;
 
-    let removed = null;
-    if (wishes.length >= MAX_STARS) {
-      const oldest = wishes.shift();
-      removed = buttons.get(oldest.id) ?? null;
-      buttons.delete(oldest.id);
+    const before = visibleLocalWishes();
+    const removedWish = before.length >= capacity ? before[0] : null;
+
+    localWishes.push(wish);
+    while (localWishes.length > MAX_STARS) localWishes.shift();
+    persist();
+
+    const removedButton = removedWish ? (buttons.get(removedWish.id) ?? null) : null;
+    if (removedWish) buttons.delete(removedWish.id);
+    if (removedButton) {
+      removedButton.classList.remove('is-new');
+      removedButton.classList.add('is-leaving');
+      removedButton.setAttribute('aria-hidden', 'true');
+      removedButton.tabIndex = -1;
+      window.setTimeout(() => removedButton.remove(), 380);
     }
 
-    wishes.push(wish);
-    const button = createButton(wish, wishes.length - 1);
+    const button = createButton(wish, buttons.size);
     buttons.set(wish.id, button);
     layer.appendChild(button);
-    if (removed) {
-      removed.classList.remove('is-new');
-      removed.classList.add('is-leaving');
-      removed.setAttribute('aria-hidden', 'true');
-      removed.tabIndex = -1;
-      window.setTimeout(() => removed.remove(), 380);
-    }
 
-    persist();
     updateMeta();
     layoutStars();
 
@@ -379,33 +480,65 @@ export function initWishStars({ stage, layer, burst, audio, palettes }) {
     };
   }
 
-  /* ---------- restore saved wish stars ---------- */
-  const stored = loadJson(STORAGE_KEY);
-  const rawList = Array.isArray(stored) ? stored : [];
-  const seenIds = new Set();
-  wishes = rawList
-    .map((raw) => normalizeWish(raw))
-    .filter(Boolean)
-    .map((wish) => {
-      let id = wish.id;
-      while (seenIds.has(id)) id = createId();
-      seenIds.add(id);
-      return { ...wish, id };
-    })
-    .slice(-MAX_STARS);
-  if (wishes.length !== rawList.length) persist();
+  /* Download every visible star as wishes.json so it can be published. */
+  function exportWishes() {
+    const list = visibleWishes();
+    if (!list.length) {
+      toast?.('NO WISHES TO EXPORT YET ✦');
+      return;
+    }
+    const payload = list.map(({ id, recipient, sender, message, theme, createdAt }) => ({
+      id,
+      recipient,
+      sender,
+      message,
+      theme,
+      createdAt,
+    }));
+    const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = SHARED_FILE;
+    link.hidden = true;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    audio.sfx('success');
+    toast?.('WISHES.JSON DOWNLOADED ✦ REPLACE wishes.json & PUBLISH', 3600);
+  }
 
-  wishes.forEach((wish, index) => {
-    const button = createButton(wish, index);
-    buttons.set(wish.id, button);
-    layer.appendChild(button);
-  });
-  updateMeta();
-  layoutStars();
+  /* ---------- first paint ---------- */
+  renderAll();
   scheduleLayout();
+
+  /* ---------- live refresh from wishes.json (http/https only) ---------- */
+  if (
+    (location.protocol === 'http:' || location.protocol === 'https:') &&
+    typeof fetch === 'function'
+  ) {
+    const sharedUrl = new URL(SHARED_FILE, document.baseURI).href;
+    fetch(sharedUrl, { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!Array.isArray(data)) return;
+        const next = normalizeWishList(data, 'shared').slice(-MAX_STARS);
+        if (signatureOfList(next) === signatureOfList(sharedWishes)) return;
+        sharedWishes = next;
+        renderAll();
+        scheduleLayout();
+      })
+      .catch(() => {
+        /* offline or single-file mode: the inlined wishes remain */
+      });
+  }
 
   /* ---------- events ---------- */
   closeButton?.addEventListener('click', closeLetter);
+  exportButton?.addEventListener('click', exportWishes);
   overlay?.addEventListener('click', (event) => {
     if (event.target === overlay) closeLetter();
   });
@@ -431,6 +564,6 @@ export function initWishStars({ stage, layer, burst, audio, palettes }) {
 
   return {
     addWish,
-    count: () => wishes.length,
+    count: () => visibleWishes().length,
   };
 }

@@ -6,8 +6,9 @@ own greeting into a typewriter RPG dialogue — with music, lights and snow you 
 control.
 
 Built with **Vite** and vanilla ES modules. No UI framework, no image assets, no
-tracking, no network requests at runtime. Every pixel and every sound is generated
-locally.
+tracking. Every pixel and every sound is generated locally; the only network
+request the page makes is reading its own `wishes.json` (the shared wish list)
+from the same site.
 
 ## Run it
 
@@ -39,6 +40,59 @@ Requires Node 20.19+ (or 22.12+). Tested on Node 24.
   so). Use `npm run dev` for it, and run `npm run build` after editing to
   refresh the standalone files in the project root.
 
+## Share wishes with every visitor (`wishes.json`)
+
+`wishes.json` in the project root is the **public wish list** that every visitor
+sees as soon as the page opens. It starts with a welcome letter from Santa.
+
+**Publish a wish you wrote on the site**
+
+1. Fill in the wish terminal and press **Send Wishes**. The new star appears in
+   your own browser only — it is stored in `localStorage`.
+2. Click **EXPORT JSON** in the HUD. The browser downloads `wishes.json` with
+   every star currently in your sky (shared + your own).
+3. Replace the `wishes.json` in the project root with the downloaded file, then
+   commit and push (or upload it to your server).
+4. Every visitor now sees those stars on their next page load.
+
+**Edit by hand**
+
+`wishes.json` is a plain JSON array (the build stops with a clear message if it
+is not valid JSON). Each entry looks like:
+
+```json
+{
+  "id": "santa-welcome",
+  "recipient": "Friend",
+  "sender": "Santa",
+  "message": "Merry Christmas! May your days be merry, bright, and full of cozy pixel magic.",
+  "theme": "golden",
+  "createdAt": "2026-12-25T12:00:00.000Z"
+}
+```
+
+- `id` — unique string; missing or duplicate ids are repaired automatically.
+- `recipient`, `sender` — up to 24 characters each (defaults: `Friend` / `Santa`).
+- `message` — required, up to 240 characters (newlines allowed).
+- `theme` — `cozy`, `aurora`, `golden` or `peppermint` (falls back to `cozy`).
+- `createdAt` — ISO date string or millisecond timestamp; shown as `DEC 25` on
+  the letter.
+
+**How the page picks it up**
+
+- At **build time** the list is inlined into `index.html`,
+  `pixel-christmas.html` and `dist/index.html`, so shared stars show up even
+  offline / inside the single-file copy.
+- `dist/wishes.json` (and a dev-server route) is also **fetched at runtime** on
+  http/https. Editing `wishes.json` alone — for example directly on GitHub in
+  branch-deploy mode, or on your own server — updates the shared stars for
+  everyone on the next page load without rebuilding anything.
+- Invalid entries (empty message, wrong types) are dropped, duplicates are
+  removed, and a shared wish wins over an identical local copy so nobody sees the
+  same wish twice after you publish it.
+- Shared stars come first in the sky and are never pushed out by visitors' own
+  stars; the 20-star limit applies to the total.
+
 ## Publish on GitHub Pages
 
 `vite.config.js` sets `base: './'`, so every asset URL in `dist/` is relative and
@@ -69,6 +123,11 @@ Notes:
 - `dist/`, `dist-single/` and `pixel-christmas.html` are git-ignored. The root
   `index.html` **must stay committed** for option B (and for anyone opening the
   repo from disk).
+- `wishes.json` is committed. In option A every push rebuilds `dist/` with it
+  (including `dist/wishes.json`). In option B the root `index.html` fetches the
+  committed `wishes.json` at runtime, so editing only `wishes.json` updates the
+  live shared stars right away — run `npm run build` when convenient so the
+  inlined fallback in `index.html` and the shareable `pixel-christmas.html` match.
 
 ## What's inside
 
@@ -132,9 +191,11 @@ Notes:
   and body are wired through `aria-labelledby` / `aria-describedby`.
 - Hovering or keyboard-focusing a star shows a tiny `TO <name>` tag, and its
   accessible name reads "Open the letter from <sender> to <recipient>".
-- Up to **20 letters** are kept (`pixel-christmas-wish-stars.v1`); on phones a
-  full sky switches to a compact star size so even 20 stars stay clear of each
-  other. Sending a 21st wish lets the oldest star fade out to make room.
+- Up to **20 stars** are shown at once: public stars from `wishes.json` first,
+  then up to 19 of your own (kept in `pixel-christmas-wish-stars.v1`). On phones
+  a full sky switches to a compact star size so even 20 stars stay clear of each
+  other. Sending a wish when the sky is full lets the oldest local star fade out
+  to make room.
 - On narrow or short screens the letter scrolls inside the overlay, so it always
   fits a 320 px phone or a landscape phone.
 
@@ -146,6 +207,8 @@ Notes:
   sleigh bells) via the Web Audio API.
 - **Volume** slider (0–100) for music and sound effects.
 - **Snow: ON / OFF** — fades the snowfall in and out.
+- **Export JSON** — downloads every visible star as `wishes.json` so you can
+  publish those wishes for every visitor (see above).
 
 ## Accessibility & performance
 - Semantic landmarks (`header`, `main`, `aside`, `footer`), real `<button>`s, a
@@ -167,7 +230,8 @@ Notes:
 ```
 index.html                  generated standalone site (also serves Pages branch deploys)
 pixel-christmas.html        identical standalone copy for sharing (git-ignored)
-vite.config.js              relative base for Pages + single-file build
+wishes.json                 public/shared wish list shown to every visitor
+vite.config.js              relative base for Pages + inlines wishes.json + single-file build
 .github/workflows/deploy.yml  build & deploy dist/ to GitHub Pages (Actions mode)
 src/
   index.html                Vite source template (used by `npm run dev`)

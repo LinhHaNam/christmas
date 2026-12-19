@@ -79,6 +79,7 @@ const wishStars = initWishStars({
   burst,
   audio,
   palettes: PALETTES,
+  toast,
 });
 
 initWishes({
@@ -106,7 +107,7 @@ document.addEventListener(
   (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.matches('#btn-music, #btn-lights, #btn-pattern, #btn-snow, #gift-dialog-close, #letter-close')) return;
+    if (button.matches('#btn-music, #btn-lights, #btn-pattern, #btn-snow, #btn-export-wishes, #gift-dialog-close, #letter-close')) return;
     if (button.closest('#wish-form')) return;
     if (button.classList.contains('gift') || button.classList.contains('template-chip')) return;
     if (button.classList.contains('wish-star')) return;

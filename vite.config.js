@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 /*
  * Source template : src/index.html          (served by `npm run dev`)
+ * Shared wishes   : wishes.json             (shown to every visitor, editable by hand)
  * `npm run build` → dist/                   (relative asset paths, ready for GitHub Pages)
  *                 + index.html at project root (self-contained single file)
  *                 + pixel-christmas.html    (identical copy, easy to send to someone)
@@ -11,9 +13,79 @@ import { defineConfig } from 'vite';
  * `npm run build:single` only rebuilds the standalone file(s).
  */
 
+const projectDir = path.dirname(fileURLToPath(import.meta.url));
+const WISHES_FILE = path.join(projectDir, 'wishes.json');
+
 function stripTagAttr(tag, name) {
   const match = tag.match(new RegExp(`\\b${name}="([^"]+)"`));
   return match ? match[1] : null;
+}
+
+function readSharedWishes() {
+  if (!fs.existsSync(WISHES_FILE)) return [];
+  const raw = fs.readFileSync(WISHES_FILE, 'utf8');
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch (error) {
+    throw new Error(`wishes.json is not valid JSON — ${error.message}`);
+  }
+  if (!Array.isArray(data)) {
+    throw new Error('wishes.json must contain a JSON array of wish objects');
+  }
+  return data;
+}
+
+/*
+ * Shared wishes (wishes.json at the project root):
+ *   • inlined into the page as <script type="application/json" id="shared-wishes">
+ *     so it works offline and inside the standalone single-file build;
+ *   • copied to dist/wishes.json (and served at /wishes.json in dev) so the page
+ *     can fetch the latest list at runtime — editing wishes.json on GitHub then
+ *     updates the shared stars without needing to rebuild the bundle.
+ */
+function sharedWishesPlugin({ emitAsset }) {
+  return {
+    name: 'pixel-shared-wishes',
+    configureServer(server) {
+      server.middlewares.use('/wishes.json', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        try {
+          res.end(`${JSON.stringify(readSharedWishes(), null, 2)}\n`);
+        } catch (error) {
+          res.statusCode = 500;
+          res.end(JSON.stringify({ error: error.message }));
+        }
+      });
+      server.watcher.add(WISHES_FILE);
+      server.watcher.on('change', (changed) => {
+        if (path.resolve(changed) === path.resolve(WISHES_FILE)) {
+          server.ws.send({ type: 'full-reload' });
+        }
+      });
+    },
+    transformIndexHtml() {
+      const json = JSON.stringify(readSharedWishes()).replace(/</g, '\\u003c');
+      return [
+        {
+          tag: 'script',
+          attrs: { type: 'application/json', id: 'shared-wishes' },
+          children: json,
+          injectTo: 'body',
+        },
+      ];
+    },
+    generateBundle() {
+      if (!emitAsset) return;
+      const data = readSharedWishes();
+      this.emitFile({
+        type: 'asset',
+        fileName: 'wishes.json',
+        source: `${JSON.stringify(data, null, 2)}\n`,
+      });
+    },
+  };
 }
 
 function singleFilePlugin() {
@@ -93,7 +165,10 @@ export default defineConfig(({ mode }) => {
     root: 'src',
     // Relative asset URLs so the site works at any GitHub Pages project path.
     base: './',
-    plugins: single ? [singleFilePlugin()] : [],
+    plugins: [
+      sharedWishesPlugin({ emitAsset: !single }),
+      ...(single ? [singleFilePlugin()] : []),
+    ],
     build: single
       ? {
           outDir: '../dist-single',
