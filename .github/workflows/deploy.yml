@@ -17,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      pages-mode: ${{ steps.pages_mode.outputs.build_type }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,16 +35,46 @@ jobs:
       - name: Build
         run: npm run build
 
+      # GitHub Pages has two sources:
+      #   • "GitHub Actions"          → build_type = workflow → we deploy dist/ below.
+      #   • "Deploy from a branch"    → the commit's root index.html (the standalone
+      #                                 single-file build) is served by Pages itself,
+      #                                 so this workflow just validates the build.
+      - name: Check GitHub Pages source
+        id: pages_mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if data=$(curl -fsSL \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages" 2>/dev/null); then
+            build_type=$(printf '%s' "$data" | jq -r '.build_type // "legacy"')
+          else
+            build_type="not-enabled"
+          fi
+          echo "build_type=$build_type" >> "$GITHUB_OUTPUT"
+          echo "GitHub Pages build type: $build_type"
+          if [ "$build_type" = "workflow" ]; then
+            echo "### Pages source: GitHub Actions — deploying \`dist/\` from this run." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Pages source: Deploy from a branch (\`$build_type\`)" >> "$GITHUB_STEP_SUMMARY"
+            echo "Skipped the Actions deploy; GitHub Pages serves the standalone \`index.html\` committed at the repository root. To let this workflow deploy \`dist/\` instead, set Settings → Pages → Source to **GitHub Actions**." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Configure Pages
+        if: steps.pages_mode.outputs.build_type == 'workflow'
         uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
+        if: steps.pages_mode.outputs.build_type == 'workflow'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
     needs: build
+    if: needs.build.outputs.pages-mode == 'workflow'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

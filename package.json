@@ -6,7 +6,7 @@
   "description": "A cozy, interactive 8-bit Christmas scene.",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --mode single",
     "build:single": "vite build --mode single",
     "preview": "vite preview"
   },

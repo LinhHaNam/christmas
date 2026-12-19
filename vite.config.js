@@ -3,8 +3,12 @@ import path from 'node:path';
 import { defineConfig } from 'vite';
 
 /*
- * `npm run build`        → dist/            (relative asset paths, ready for GitHub Pages)
- * `npm run build:single` → pixel-christmas.html (one self-contained file for file:// / sharing)
+ * Source template : src/index.html          (served by `npm run dev`)
+ * `npm run build` → dist/                   (relative asset paths, ready for GitHub Pages)
+ *                 + index.html at project root (self-contained single file)
+ *                 + pixel-christmas.html    (identical copy, easy to send to someone)
+ *
+ * `npm run build:single` only rebuilds the standalone file(s).
  */
 
 function stripTagAttr(tag, name) {
@@ -55,7 +59,7 @@ function singleFilePlugin() {
 
       htmlAsset.source = html;
 
-      // Anything left over (should be nothing but fonts, if a limit changes).
+      // Anything left over (should be nothing, since fonts are inlined too).
       for (const [fileName, item] of Object.entries(bundle)) {
         if (fileName === 'index.html') continue;
         if (fileName.endsWith('.js') || fileName.endsWith('.css')) delete bundle[fileName];
@@ -63,13 +67,20 @@ function singleFilePlugin() {
       }
     },
     closeBundle() {
-      const source = path.join(config.build.outDir, 'index.html');
-      const target = path.join(config.root, 'pixel-christmas.html');
-      if (fs.existsSync(source)) {
-        fs.copyFileSync(source, target);
-        const kb = (fs.statSync(target).size / 1024).toFixed(0);
-        this.info(`standalone single-file build → ${path.relative(config.root, target)} (${kb} kB)`);
+      const projectRoot = path.resolve(config.root, '..');
+      // `build.outDir` can be relative to the Vite root, so resolve it first.
+      const outDir = path.isAbsolute(config.build.outDir)
+        ? config.build.outDir
+        : path.resolve(config.root, config.build.outDir);
+      const source = path.join(outDir, 'index.html');
+      if (!fs.existsSync(source)) {
+        this.warn(`standalone build: ${source} was not found`);
+        return;
       }
+      fs.copyFileSync(source, path.join(projectRoot, 'index.html'));
+      fs.copyFileSync(source, path.join(projectRoot, 'pixel-christmas.html'));
+      const kb = (fs.statSync(source).size / 1024).toFixed(0);
+      this.info(`standalone single-file build → index.html + pixel-christmas.html (${kb} kB each)`);
     },
   };
 }
@@ -77,19 +88,23 @@ function singleFilePlugin() {
 export default defineConfig(({ mode }) => {
   const single = mode === 'single';
   return {
+    // The app lives in src/ so the project-root index.html can be the
+    // ready-to-open standalone file (works on GitHub Pages branch deploys too).
+    root: 'src',
     // Relative asset URLs so the site works at any GitHub Pages project path.
     base: './',
     plugins: single ? [singleFilePlugin()] : [],
     build: single
       ? {
-          outDir: 'dist-single',
+          outDir: '../dist-single',
           emptyOutDir: true,
           assetsInlineLimit: 1024 * 1024,
           cssCodeSplit: false,
           modulePreload: false,
         }
       : {
-          outDir: 'dist',
+          outDir: '../dist',
+          emptyOutDir: true,
         },
   };
 });

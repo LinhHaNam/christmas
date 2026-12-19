@@ -14,50 +14,61 @@ locally.
 ```bash
 npm install
 npm run dev           # dev server with hot reload (http://localhost:5173)
-npm run build         # production build into dist/ (ready for GitHub Pages)
+npm run build         # builds dist/ AND refreshes the standalone index.html + pixel-christmas.html
 npm run preview       # serve the production build (http://localhost:4173)
-npm run build:single  # one self-contained pixel-christmas.html for sharing
+npm run build:single  # only refresh the standalone root index.html + pixel-christmas.html
 ```
 
 Requires Node 20.19+ (or 22.12+). Tested on Node 24.
 
-### Why double-clicking `index.html` shows a blank page
-
-The `index.html` in the project root is the **Vite source template**. It loads
-`/src/main.js` as an ES module and imports bare packages such as
-`@fontsource/...`; browsers refuse to resolve those from `file://`. (If you do
-open it from disk, the page now shows a short notice explaining this.)
-
-Pick one of these instead:
+### Which file do I open?
 
 | I want to… | Do this | Open |
 | --- | --- | --- |
+| Just look at the site / send it to someone | nothing (already built) | `index.html` or `pixel-christmas.html` in the project root |
 | Preview while developing | `npm run dev` | `http://localhost:5173` |
-| Double-click a file / send it in a chat | `npm run build:single` | `pixel-christmas.html` in the project root |
 | Publish for everyone | push to GitHub (see below) | `https://<user>.github.io/<repo>/` |
 
-`pixel-christmas.html` is a single ~190 kB file with the JavaScript, CSS and
-both pixel fonts inlined — it runs offline straight from `file://`, no server
-needed.
+- The **root `index.html`** and its identical twin **`pixel-christmas.html`** are
+  generated standalone files (~190 kB each) with the JavaScript, CSS and both
+  pixel fonts inlined. They run offline straight from `file://` — double-click
+  them, email them, or drop them in a chat.
+- The editable source lives in **`src/`**, with **`src/index.html`** as the Vite
+  template. It imports `main.js` and bare npm packages such as `@fontsource/...`,
+  so opening *that* file from disk cannot work (it shows a short notice saying
+  so). Use `npm run dev` for it, and run `npm run build` after editing to
+  refresh the standalone files in the project root.
 
 ## Publish on GitHub Pages
 
-`vite.config.js` sets `base: './'`, so every asset URL in `dist/` is relative
-and the site works at any project path (`https://<user>.github.io/<repo>/`).
+`vite.config.js` sets `base: './'`, so every asset URL in `dist/` is relative and
+the site works at any project path (`https://<user>.github.io/<repo>/`).
+There are two ways to publish, and both work out of the box:
 
-1. Create a repository on GitHub and push this project to the `main` branch.
-2. On GitHub open **Settings → Pages → Build and deployment** and set
-   **Source** to **GitHub Actions**.
-3. The bundled workflow `.github/workflows/deploy.yml` runs `npm ci` and
-   `npm run build` on every push to `main`, uploads `dist/` and deploys it.
-   Watch progress under the **Actions** tab; the live URL appears there and in
-   **Settings → Pages**.
+**A. Let GitHub Actions build and deploy `dist/` (recommended for ongoing edits)**
+
+1. On GitHub open **Settings → Pages → Build and deployment** and set **Source**
+   to **GitHub Actions**.
+2. Push to `main` (or run the workflow from the **Actions** tab). The bundled
+   `.github/workflows/deploy.yml` runs `npm ci` and `npm run build`, uploads
+   `dist/` and deploys it. The live URL appears in the run summary and under
+   **Settings → Pages**. Future edits deploy automatically on every push.
+
+**B. Deploy straight from the branch (zero configuration)**
+
+Choose **Source → Deploy from a branch → `main` / `/ (root)`**. GitHub Pages
+then serves the committed root `index.html`, which is already the complete
+single-file site. In this mode run `npm run build && git add -A && git commit`
+after any source change so the root `index.html` stays in sync. The workflow
+detects this mode, builds as a check and skips the Actions deploy gracefully
+instead of failing.
 
 Notes:
 - If your default branch is `master`, either rename it to `main` or change the
   branch in `.github/workflows/deploy.yml`.
-- `dist-single/` and `pixel-christmas.html` are only for offline sharing and are
-  git-ignored; the Pages workflow uses `dist/`.
+- `dist/`, `dist-single/` and `pixel-christmas.html` are git-ignored. The root
+  `index.html` **must stay committed** for option B (and for anyone opening the
+  repo from disk).
 
 ## What's inside
 
@@ -154,10 +165,12 @@ Notes:
 ## Project layout
 
 ```
-index.html                  semantic page skeleton (dev template)
+index.html                  generated standalone site (also serves Pages branch deploys)
+pixel-christmas.html        identical standalone copy for sharing (git-ignored)
 vite.config.js              relative base for Pages + single-file build
-.github/workflows/deploy.yml  build & deploy dist/ to GitHub Pages
+.github/workflows/deploy.yml  build & deploy dist/ to GitHub Pages (Actions mode)
 src/
+  index.html                Vite source template (used by `npm run dev`)
   main.js                   boots every module and wires sound effects
   components/
     sky.js                  seeded pixel star field
